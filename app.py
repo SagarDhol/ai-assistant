@@ -13,7 +13,8 @@ from prompts import (
     chatbot_prompt,
     document_prompt,
     code_prompt,
-    automation_prompt
+    automation_prompt,
+    tokens_embeddings_prompt
 )
 from config import TEMPERATURE as DEFAULT_TEMPERATURE
 
@@ -26,6 +27,7 @@ def display_menu() -> None:
     print("2. Document Understanding")
     print("3. Coding Assistant")
     print("4. Automation")
+    print("5. Tokens & Embeddings Demo")
     print("0. Exit")
     print("=" * 40)
 
@@ -37,16 +39,16 @@ def get_user_choice() -> Optional[int]:
         Optional[int]: The user's choice as an integer, or None if invalid
     """
     try:
-        choice = input("\nSelect a mode (0-4): ").strip()
+        choice = input("\nSelect a mode (0-5): ").strip()
         if not choice.isdigit():
             print("Error: Please enter a number.")
             return None
             
         choice_num = int(choice)
-        if 0 <= choice_num <= 4:
+        if 0 <= choice_num <= 5:
             return choice_num
             
-        print("Error: Please enter a number between 0 and 4.")
+        print("Error: Please enter a number between 0 and 5.")
         return None
         
     except (ValueError, KeyboardInterrupt):
@@ -62,13 +64,14 @@ def get_prompt_for_mode(mode: str) -> str:
     Returns:
         str: System prompt for the mode
     """
-    prompt_map = {
-        "Chatbot": chatbot_prompt(),
-        "Document Understanding": document_prompt(),
-        "Coding Assistant": code_prompt(),
-        "Automation": automation_prompt()
+    mode_prompts = {
+        "chatbot": chatbot_prompt(),
+        "document": document_prompt(),
+        "code": code_prompt(),
+        "automation": automation_prompt(),
+        "tokens_embeddings": tokens_embeddings_prompt()
     }
-    return prompt_map.get(mode, chatbot_prompt())
+    return mode_prompts.get(mode, chatbot_prompt())
 
 def display_response(response: str) -> None:
     """Display the AI response in a formatted way."""
@@ -199,7 +202,7 @@ def get_user_input(mode: str) -> Tuple[Optional[str], Optional[Dict]]:
         print("\n=== YOUR MESSAGE ===")
         
         # Special handling for Chatbot mode
-        if mode == "Chatbot":
+        if mode == "chatbot":
             print("\nChoose response type:")
             print("1. Classification (get a quick category or label)")
             print("2. Explanation (get a detailed response)")
@@ -248,7 +251,7 @@ def get_user_input(mode: str) -> Tuple[Optional[str], Optional[Dict]]:
             return None, None
             
         # For Chatbot mode, prepend the response type
-        if mode == "Chatbot":
+        if mode == "chatbot":
             user_input = f"{response_type}|||{user_input}"
             
         return user_input, params
@@ -256,6 +259,105 @@ def get_user_input(mode: str) -> Tuple[Optional[str], Optional[Dict]]:
     except KeyboardInterrupt:
         print("\nOperation cancelled.")
         return None, None
+
+def demonstrate_tokens_embeddings(text: str) -> None:
+    """
+    Demonstrate tokenization and embeddings for the given text.
+    
+    Args:
+        text: The text to analyze
+    """
+    print("\n" + "=" * 60)
+    print("  Tokens & Embeddings Analysis")
+    print("=" * 60)
+    
+    # Tokenization demonstration
+    print("\n1. Tokenization:")
+    print("   - Input text:", repr(text)[:100] + ("..." if len(text) > 100 else ""))
+    
+    # Simple whitespace tokenization
+    tokens = text.split()
+    print(f"\n   - Number of tokens (whitespace split): {len(tokens)}")
+    print(f"   - First 5 tokens: {tokens[:5]}")
+    
+    # Character-level tokenization
+    chars = list(text)
+    print(f"\n   - Number of characters: {len(chars)}")
+    print(f"   - First 10 characters: {chars[:10]}")
+    
+    # Word-level tokenization (approximate)
+    import re
+    words = re.findall(r'\b\w+\b', text.lower())
+    unique_words = sorted(list(set(words)))
+    print(f"\n   - Number of words (approx): {len(words)}")
+    print(f"   - Unique words: {len(unique_words)}")
+    
+    # Create a simple vocabulary mapping (word -> id)
+    vocab = {word: idx for idx, word in enumerate(unique_words, 1)}  # Start IDs from 1
+    
+    # Show token IDs for the first few words
+    print("\n2. Token IDs (Simple Vocabulary):")
+    print("   - Vocabulary size:", len(vocab))
+    print("   - Word to ID mapping (first 5 words):")
+    for word in unique_words[:5]:
+        print(f"     '{word}': {vocab[word]}")
+    
+    # Convert words to token IDs
+    token_ids = [vocab[word] for word in words]
+    print(f"\n   - First 10 token IDs: {token_ids[:10]}")
+    
+    # N-grams demonstration
+    print("\n3. N-grams (n=2,3):")
+    n = 2
+    ngrams_2 = [' '.join(tokens[i:i+n]) for i in range(len(tokens)-n+1)]
+    print(f"   - Bigrams (n=2): {ngrams_2[:5]}...")
+    
+    n = 3
+    ngrams_3 = [' '.join(tokens[i:i+n]) for i in range(len(tokens)-n+1)]
+    print(f"   - Trigrams (n=3): {ngrams_3[:3]}...")
+    
+    # Basic embeddings explanation (conceptual)
+    print("\n4. Numerical Vectors (Embeddings):")
+    print("   - Words can be represented as vectors in a high-dimensional space")
+    print("   - Similar words are closer together in this space")
+    print("   - Example dimensions might capture meaning, tense, plurality, etc.")
+    
+    # Create a simple one-hot encoding for demonstration
+    print("\n5. One-Hot Encoding Example:")
+    print("   - Each word is represented by a vector of 0s and a single 1")
+    print("   - Vector length = vocabulary size")
+    
+    # Show one-hot encoding for first few words
+    print("\n   - One-hot vectors (first 3 words):")
+    for i, word in enumerate(unique_words[:3]):
+        vec = [0] * len(vocab)
+        vec[i] = 1
+        print(f"     '{word}': {vec[:10]}{'...' if len(vec) > 10 else ''}")
+    
+    # Simple word frequency vector (basic form of embedding)
+    print("\n6. Simple Word Frequency Vector (Bag of Words):")
+    word_freq = {}
+    for word in words:
+        word_freq[word] = word_freq.get(word, 0) + 1
+    
+    # Create frequency vector
+    freq_vector = [word_freq.get(word, 0) for word in unique_words]
+    
+    print("   - Vocabulary (first 5 words):", unique_words[:5])
+    print("   - Frequency vector (first 10 dimensions):", freq_vector[:10])
+    
+    # Show word similarities (conceptual)
+    print("\n7. Word Similarities (Conceptual):")
+    print("   - In real embeddings, similar words have similar vectors")
+    print("   - Example (using cosine similarity):")
+    print("     'king' - 'man' + 'woman' ≈ 'queen'")
+    print("     'Paris' - 'France' + 'Italy' ≈ 'Rome'")
+    
+    print("\nNote: Real-world systems use more sophisticated techniques:")
+    print("- Word2Vec: Captures word relationships in vector space")
+    print("- GloVe: Global Vectors for word representation")
+    print("- BERT: Contextual embeddings based on transformer architecture")
+    print("=" * 60 + "\n")
 
 def main() -> None:
     """Main application loop."""
@@ -272,14 +374,22 @@ def main() -> None:
         
         # Map choices to their corresponding modes
         modes = {
-            1: "Chatbot",
-            2: "Document Understanding",
-            3: "Coding Assistant",
-            4: "Automation"
+            1: "chatbot",
+            2: "document",
+            3: "code",
+            4: "automation",
+            5: "tokens_embeddings"
         }
         
         selected_mode = modes[choice]
         print(f"\nYou selected: {selected_mode}")
+        
+        # Handle tokens & embeddings demo separately
+        if selected_mode == "tokens_embeddings":
+            user_input, _ = get_user_input(selected_mode)
+            if user_input is not None:
+                demonstrate_tokens_embeddings(user_input)
+            continue
         
         # Get user input and generation parameters
         result = get_user_input(selected_mode)
